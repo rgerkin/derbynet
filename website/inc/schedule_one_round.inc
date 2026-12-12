@@ -103,7 +103,11 @@ function schedule_one_round($roundid, $nlanes, $n_times_per_lane, $trace) {
   } else {
     $sched = make_rotation_schedule($nlanes, count($roster), $n_times_per_lane, $trace);
   }
-  write_chart($roundid, spread_across_unused_lanes(form_chart($sched, $roster)));
+  // Intermediate variables: these functions take their arguments by reference,
+  // and passing a function result directly raises a notice.
+  $chart = form_chart($sched, $roster);
+  $chart = spread_across_unused_lanes($chart);
+  write_chart($roundid, $chart);
   return true;
 }
 

@@ -219,5 +219,8 @@ curl_get history.php | expect_one "<td>1.757 sample variance.</td>"
 curl_get history.php | expect_one "<td>1.867 sample variance.</td>"
 curl_get history.php | expect_one "<td>1.832 sample variance.</td>"
 curl_get history.php | expect_one "<td>1.966 sample variance.</td>"
-curl_get history.php | expect_one "<p>F statistic is 0.090 with df1=3 and df2=85</p>"
+# 0.073 is the one-way ANOVA F statistic for these lane times.  (The previous
+# expected value, 0.090, came from a bug that replaced the last lane's data
+# with the second-to-last lane's.)
+curl_get history.php | expect_one "<p>F statistic is 0.073 with df1=3 and df2=85</p>"
 

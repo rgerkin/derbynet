@@ -44,9 +44,6 @@ function lane_bias_analysis($emit_rows = false) {
     $total += $lane['total'];
     $nn += $lane['n'];
     $dnfs += $lane['dnfs'];
-    // Break the reference, so the foreach loop below doesn't overwrite the
-    // last lane's entry.
-    unset($lane);
 
     if ($emit_rows) {
       echo "<tr>";
@@ -62,6 +59,9 @@ function lane_bias_analysis($emit_rows = false) {
       }
       echo "</tr>\n";
     }
+    // Break the reference, so the foreach loop below doesn't overwrite the
+    // last lane's entry.
+    unset($lane);
   }
 
   if ($nn == 0) {
