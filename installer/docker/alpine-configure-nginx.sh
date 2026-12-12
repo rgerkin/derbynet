@@ -15,6 +15,14 @@ done
 sed -i -e "s#^listen *=.*#listen = /var/run/php/php-fpm.sock#" \
     /etc/php84/php-fpm.d/www.conf
 
+# Let nginx (only) connect to the php-fpm socket, rather than making the socket
+# world-writable.
+cat >>/etc/php84/php-fpm.d/www.conf <<EOF
+listen.owner = nginx
+listen.group = nginx
+listen.mode = 0660
+EOF
+
 sed -i \
     -e "s#fastcgi_pass.*#fastcgi_pass /var/run/php/php-fpm.sock#" \
     /etc/nginx/derbynet/location.snippet

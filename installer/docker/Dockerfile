@@ -25,7 +25,8 @@ RUN apk update && \
     apk add php-pdo && \
     apk add php-pdo_sqlite && \
     apk add php-pdo_odbc && \
-    apk add php-pdo_mysql
+    apk add php-pdo_mysql && \
+    apk add openssl
 
 RUN ls /usr/sbin/
 
@@ -53,8 +54,10 @@ COPY installer/docker/alpine-* installer/docker/set-timeout.sh /usr/local/bin/
 # photo.
 ENV MAX_UPLOAD_SIZE=16M
 
-RUN bash /usr/local/bin/alpine-snakeoil.sh && \
-    bash /usr/local/bin/alpine-configure-nginx.sh
+# The self-signed TLS certificate is generated when the container first starts
+# (see CMD), not here: a key generated at build time would be shared by every
+# copy of the published image, so anyone could impersonate any DerbyNet server.
+RUN bash /usr/local/bin/alpine-configure-nginx.sh
 
 # Redirect logs to stdout/stderr
 RUN ln -sf /dev/stdout /var/log/nginx/access.log && \
@@ -67,4 +70,4 @@ VOLUME /var/lib/derbynet
 EXPOSE 80 443
 STOPSIGNAL SIGTERM
 
-CMD ["/bin/bash", "-c", "php-fpm84 && chmod 777 /var/run/php/php-fpm.sock && nginx -g 'daemon off;'"]
+CMD ["/bin/bash", "-c", "( test -s /etc/ssl/private/ssl-cert-snakeoil.key || bash /usr/local/bin/alpine-snakeoil.sh ) && php-fpm84 && nginx -g 'daemon off;'"]
