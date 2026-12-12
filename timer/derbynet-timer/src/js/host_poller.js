@@ -141,7 +141,11 @@ class HostPoller {
               // decodeResponse also clears message_in_flight and sets
               // next_message_time
               success: this.decodeResponse.bind(this),
-              error: function() {
+              // An arrow function, so `this` is the HostPoller.  (With a plain
+              // function, `this` was jQuery's settings object, so
+              // message_in_flight stayed true and heartbeats stopped for good
+              // after a single failed request.)
+              error: () => {
                 console.error('sendMessage fails');
                 this.message_in_flight = false;
                 this.next_message_time = now + HEARTBEAT_PACE;

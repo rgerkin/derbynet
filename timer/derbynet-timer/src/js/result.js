@@ -27,7 +27,7 @@ class HeatResult {
       // "results" are in.  This clears the lowest set bit in the mask:
       this.lanemask &= ~(this.lanemask & -this.lanemask);
     } else {
-      return this.setLane_0based(lane - 1, time, place = 0);
+      return this.setLane_0based(lane - 1, time, place);
     }
   }
 
