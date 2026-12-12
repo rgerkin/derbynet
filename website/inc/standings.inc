@@ -148,8 +148,11 @@ class StandingsOracle {
 
     list($classes, $this->classseq,  $this->ranks, $this->rankseq) = classes_and_ranks();
     $this->class_details = $this->make_class_details();
-    $this->add_rolls_up_to_relation();
+    // add_rolls_up_to_relation only propagates across non-racing aggregate
+    // classes, i.e., those with no rounds, so the rounds must be filled in
+    // first.
     $this->add_rounds_by_class();
+    $this->add_rolls_up_to_relation();
 
     $this->unfinished_rounds = unfinished_rounds();
 
