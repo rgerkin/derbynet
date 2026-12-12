@@ -1,7 +1,17 @@
 <?php
 session_start();
 require_once('inc/data.inc');
+require_once('inc/authorize.inc');
 session_write_close();
+
+// Same permission as print.php, which is the page that opens these documents.
+// (Not require_permission(): its relative redirect to login.php would resolve
+// against the path info, e.g. render-document.php/racer/login.php.)
+if (!have_permission(ASSIGN_RACER_IMAGE_PERMISSION)) {
+  http_response_code(403);
+  echo "Not authorized -- please log in.\n";
+  exit(0);
+}
 
 // Usage e.g. /derbynet/print.php/racer/CarTagsDocument
 
@@ -78,6 +88,15 @@ function document_class() {
 
 function new_document() {
   $doc_class = document_class();
+  // The class name comes from the URL; only instantiate printable documents.
+  if (!class_exists($doc_class) ||
+      !(is_subclass_of($doc_class, 'PrintableRacerDocument') ||
+        is_subclass_of($doc_class, 'PrintableAwardDocument') ||
+        is_subclass_of($doc_class, 'PrintableSummaryDocument'))) {
+    http_response_code(404);
+    echo "No such document\n";
+    exit(1);
+  }
   return new $doc_class;
 }
 

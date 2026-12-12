@@ -1,5 +1,11 @@
 <?php
 
+if (!have_permission(CONTROL_RACE_PERMISSION)) {
+  json_not_authorized();
+  // Returning true tells action.php that the action was recognized.
+  return true;
+}
+
 require_once('inc/playlist.inc');
 require_once('inc/racing-state.inc');
 

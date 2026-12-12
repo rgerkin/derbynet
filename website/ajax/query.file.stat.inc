@@ -1,5 +1,11 @@
 <?php
 
+if (!have_permission(SET_UP_PERMISSION)) {
+  json_not_authorized();
+  // Returning true tells action.php that the action was recognized.
+  return true;
+}
+
 if (!isset($_GET['path'])) {
   json_failure('nopath', "No PATH query argument provided");
 } else {

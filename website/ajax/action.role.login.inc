@@ -2,7 +2,7 @@
 
 if (isset($_POST['name'])) {
   $name = $_POST['name'];
-  $password = $_POST['password'];
+  $password = isset($_POST['password']) ? $_POST['password'] : '';
   // Don't want the password parroted back in the response.
   $_POST['password'] = '...';
  } else {
@@ -10,10 +10,16 @@ if (isset($_POST['name'])) {
   $password = '';
 }
 
-$role = $roles[$name];
+$role = (is_string($name) && isset($roles[$name])) ? $roles[$name] : false;
 
 if ($role) {
-  if ($password == $role['password']) {
+  // hash_equals for a constant-time, strict (non-type-juggling) comparison.
+  if (is_string($password) && hash_equals((string) $role['password'], $password)) {
+    // Issue a new session id on any change of privilege, to defeat session
+    // fixation.
+    if (session_status() == PHP_SESSION_ACTIVE && !headers_sent()) {
+      session_regenerate_id(true);
+    }
     $_SESSION['permissions'] = $role['permissions'];
     if (empty($name) && isset($_SESSION['setting_up'])) {
       unset($_SESSION['setting_up']);
@@ -38,6 +44,6 @@ if ($role) {
     json_failure('login', "Incorrect password");
   }
 } else {
-  json_failure('role', "No such role: $role");
+  json_failure('role', "No such role: ".(is_string($name) ? $name : ''));
 }
 ?>
