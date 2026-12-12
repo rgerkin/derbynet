@@ -44,6 +44,9 @@ function lane_bias_analysis($emit_rows = false) {
     $total += $lane['total'];
     $nn += $lane['n'];
     $dnfs += $lane['dnfs'];
+    // Break the reference, so the foreach loop below doesn't overwrite the
+    // last lane's entry.
+    unset($lane);
 
     if ($emit_rows) {
       echo "<tr>";
@@ -52,7 +55,11 @@ function lane_bias_analysis($emit_rows = false) {
       echo "<td>".($lane['n'] + $lane['dnfs'])." run(s)</td>";
       echo "<td>".$lane['dnfs']." DNF(s)</td>";
       echo "<td>".sprintf($time_format, $lane['mean'])."s avg.</td>";
-      echo "<td>".sprintf($time_format, $lane['sswithin'] / ($lane['n'] - 1))." sample variance.</td>";
+      if ($lane['n'] > 1) {
+        echo "<td>".sprintf($time_format, $lane['sswithin'] / ($lane['n'] - 1))." sample variance.</td>";
+      } else {
+        echo "<td>-- sample variance.</td>";
+      }
       echo "</tr>\n";
     }
   }
@@ -68,7 +75,7 @@ function lane_bias_analysis($emit_rows = false) {
     $sswithin += $lane['sswithin'];
   }
 
-  if ($nn + $dnfs == 0 || $nlanes <= 1 || $nn == $nlanes) {
+  if ($nn + $dnfs == 0 || $nlanes <= 1 || $nn <= $nlanes) {
     return array();
   } else {
     $msbetween = $ssbetween / ($nlanes - 1);

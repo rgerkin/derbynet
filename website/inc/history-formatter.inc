@@ -141,6 +141,7 @@ class SimulatedSqliteTable {
   }
 }
 
+#[AllowDynamicProperties]
 class HistoryActionFormatter {
   public function __construct() {
     $this->_racers = new SimulatedSqliteTable('racerid');

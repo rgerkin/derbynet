@@ -3,7 +3,7 @@
 if (!function_exists('make_scene')) {
   function make_scene($sceneid, $name, $main, $aux1, $aux2) {
     $result = array();
-    $result[] = 'INSERT INTO Scenes(sceneid, name, sortorder'
+    $result[] = 'INSERT INTO Scenes(sceneid, name, sortorder)'
               .' VALUES('.$sceneid.', \''.$name.'\', '.$sceneid.')';
     $result[] = 'INSERT INTO SceneKiosk(sceneid, kiosk_name, page)'
               .' VALUES('.$sceneid.', \'Main\', \''.$main.'\')';
@@ -40,7 +40,7 @@ array(
 ." sceneid INTEGER,"
 ." kiosk_name VARCHAR(200),"
 ." page VARCHAR(200)"
-")",
+.")",
 
 "CREATE UNIQUE INDEX PrimaryKey On SceneKiosk(scenekioskid)",
 "CREATE INDEX PKey ON SceneKiosk (sceneid, kiosk_name)",

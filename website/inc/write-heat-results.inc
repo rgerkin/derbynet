@@ -19,7 +19,7 @@ function is_all_zeroes($results) {
   // return array_any($results, function($value, $key) { ... });
 }
 
-function compare_by_finishtime(&$lhs, &$rhs) {
+function compare_by_finishtime($lhs, $rhs) {
   if ($lhs['finishtime'] == $rhs['finishtime']) return 0;
   return ($lhs['finishtime'] < $rhs['finishtime']) ? -1 : 1;
 }

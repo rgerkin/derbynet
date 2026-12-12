@@ -208,7 +208,7 @@ foreach ($doc_classes as $c => $details) {
       $century_assignments = $emblems_default['centuries'];
       $partition_assignments = $emblems_default['partitions'];
 
-      echo "<label for='${ctrl_name}'>Emblems:</label>";
+      echo "<label for='{$ctrl_name}'>Emblems:</label>";
       echo "<select id='{$ctrl_name}' name='{$ctrl_name}' style='font-size:24px;' onchange='on_emblems_select_change(this)'>";
       echo "<option value='by-carno' selected='selected'>By car number</option>";
       // TODO
@@ -232,7 +232,7 @@ foreach ($doc_classes as $c => $details) {
       }
       echo "</ul></div>\n";
 
-      echo "<div id='${ctrl_name}-bypart' class='hidden'><ul class='mlistview has-alts'>\n";
+      echo "<div id='{$ctrl_name}-bypart' class='hidden'><ul class='mlistview has-alts'>\n";
       $century = -1;
       foreach (all_partitions() as $partition) {  // all_partitions returns in sort order
         ++$century;

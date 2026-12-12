@@ -135,7 +135,7 @@ function advance_heat(&$current, $requested, $report_failure) {
 
     set_current_heat($roundid, $heat);
 
-    if ($requested = 'next-up' || $roundid != @$current['roundid']) {
+    if ($requested == 'next-up' || $roundid != @$current['roundid']) {
       write_raceinfo('ClassID', read_single_value('SELECT classid FROM Rounds WHERE roundid = :roundid',
                                                   array(':roundid' => $roundid)));
     }
