@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: PHP and JavaScript syntax
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # ubuntu-24.04 ships PHP 8.3.  Deprecations are reported as failures,
+      # so code keeps working on newer PHP versions.
+      - name: php -l
+        run: |
+          status=0
+          while IFS= read -r -d '' f; do
+            out=$(php -d error_reporting=E_ALL -d display_errors=stderr -l "$f" 2>&1)
+            if ! [ "$out" = "No syntax errors detected in $f" ]; then
+              echo "$out"
+              status=1
+            fi
+          done < <(git ls-files -z 'website/*.php' 'website/*.inc')
+          exit $status
+
+      - name: node --check
+        run: |
+          status=0
+          while IFS= read -r -d '' f; do
+            node --check "$f" || status=1
+          done < <(git ls-files -z 'website/*.js' 'timer/derbynet-timer/src/js/*.js')
+          exit $status
+
+  timer:
+    name: derby-timer.jar
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        run: ant -noinput -buildfile timer/build.xml timer-jar
+      - name: Timer tests
+        run: java -cp timer/dist/lib/derby-timer.jar org.jeffpiazza.derby.TestMain
+
+  integration:
+    name: Server integration tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ant jq libxml2-utils php-cli php-sqlite3 php-gd
+
+      # The full build needs LibreOffice (for the Quick Reference PDF) and
+      # network access for the WebRTC adapter; neither matters to these tests,
+      # so substitute placeholders.
+      - name: Generate files
+        run: |
+          mkdir -p docs/dist adapter-webrtc
+          touch 'docs/dist/Quick Reference.pdf'
+          echo '// placeholder' > adapter-webrtc/adapter-latest.js
+          ant -noinput timer-in-browser
+
+      - name: Start PHP server
+        run: |
+          mkdir -p website/local "$RUNNER_TEMP/derbynet-data"
+          echo "<?php \$_SERVER['DERBYNET_DATA_DIR'] = '$RUNNER_TEMP/derbynet-data';" > "$RUNNER_TEMP/prepend.php"
+          (cd website && php -d auto_prepend_file="$RUNNER_TEMP/prepend.php" \
+              -S 127.0.0.1:8000 > "$RUNNER_TEMP/server.log" 2>&1 &)
+          sleep 1
+
+      # A few tests drive a browser via puppeteer, using the runner's Chrome.
+      - name: Install puppeteer
+        run: |
+          mkdir -p "$RUNNER_TEMP/pptr" "$RUNNER_TEMP/bin"
+          (cd "$RUNNER_TEMP/pptr" && PUPPETEER_SKIP_DOWNLOAD=1 npm install --no-audit --no-fund puppeteer@24)
+          printf '#!/bin/sh\nexec google-chrome --no-sandbox "$@"\n' > "$RUNNER_TEMP/bin/chrome-nosandbox"
+          chmod +x "$RUNNER_TEMP/bin/chrome-nosandbox"
+
+      - name: Run tests
+        run: |
+          # The scripts were written for macOS, which has md5 rather than md5sum.
+          printf '#!/bin/sh\nmd5sum | cut -d" " -f1\n' > "$RUNNER_TEMP/bin/md5"
+          chmod +x "$RUNNER_TEMP/bin/md5"
+          export PATH="$RUNNER_TEMP/bin:$PATH" TERM=xterm
+          export NODE_PATH="$RUNNER_TEMP/pptr/node_modules"
+          export PUPPETEER_EXECUTABLE_PATH="$RUNNER_TEMP/bin/chrome-nosandbox"
+          bash testing/exercise-one-database.sh http://127.0.0.1:8000 ez
+
+      - name: Server log
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/server.log"
