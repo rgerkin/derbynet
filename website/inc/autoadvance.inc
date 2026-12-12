@@ -135,10 +135,13 @@ function advance_heat(&$current, $requested, $report_failure) {
 
     set_current_heat($roundid, $heat);
 
-    if ($requested == 'next-up' || $roundid != @$current['roundid']) {
-      write_raceinfo('ClassID', read_single_value('SELECT classid FROM Rounds WHERE roundid = :roundid',
-                                                  array(':roundid' => $roundid)));
-    }
+    // Always record the class of the new current heat.  (This used to be
+    // conditioned on `$requested = 'next-up' || ...`, which, being an
+    // assignment, was always true -- and callers like heat.select depend on
+    // ClassID being written even when the round doesn't change -- but it also
+    // clobbered $requested, so the 'next' test below passed for any request.)
+    write_raceinfo('ClassID', read_single_value('SELECT classid FROM Rounds WHERE roundid = :roundid',
+                                                array(':roundid' => $roundid)));
 
     // Advancing the heat while in racing mode may have additional consequences
     if ($current['now_racing']) {
