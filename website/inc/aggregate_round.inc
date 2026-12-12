@@ -58,16 +58,34 @@ function aggregate_classes() {
 // a classid and a constituents field.  Orders $agg_classes so that constituents
 // of an aggregate class follow that aggregate class in the array.
 function topological_sort(&$agg_classes) {
-   usort($agg_classes, function(&$a, &$b) {
-    if (in_array($a['classid'], $b['constituents'])) {
-      return 1;
-    } else if (in_array($b['classid'], $a['constituents'])) {
-      return -1;
-    } else {
-      return 0;
+  // usort() can't do this: a comparator that returns 0 for unrelated classes
+  // isn't transitive, so e.g. [G1, G3, G2] with G3 > G2 > G1 would be left
+  // unsorted.  Instead, do a depth-first search over the constituents
+  // relation, emitting each class after all of its constituents, and then
+  // reverse.
+  $by_classid = array();
+  foreach ($agg_classes as $agg) {
+    $by_classid[$agg['classid']] = $agg;
+  }
+  $visited = array();
+  $post_order = array();
+  $visit = function($classid) use (&$visit, &$visited, &$post_order, &$by_classid) {
+    if (isset($visited[$classid])) {
+      return;
     }
-  });
- return $agg_classes;
+    $visited[$classid] = true;
+    foreach ($by_classid[$classid]['constituents'] as $constituent) {
+      if (isset($by_classid[$constituent])) {
+        $visit($constituent);
+      }
+    }
+    $post_order[] = $by_classid[$classid];
+  };
+  foreach ($agg_classes as $agg) {
+    $visit($agg['classid']);
+  }
+  $agg_classes = array_reverse($post_order);
+  return $agg_classes;
 }
 
 // Updates $agg_classes argument, which is a map of aggregate classes as

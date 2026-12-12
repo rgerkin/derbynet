@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.TreeSet;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.jeffpiazza.derby.LogWriter;
 
 // Note that there's no LOST_CONNECTION, because if that happens, we're
@@ -46,7 +47,11 @@ public enum Event {
     void onEvent(Event event, String[] args);
   }
 
-  private static ArrayList<Handler> handlers = new ArrayList<Handler>();
+  // Handlers register and unregister from other threads (e.g., the timer task)
+  // while the event poller thread iterates; a plain ArrayList could throw
+  // ConcurrentModificationException and kill the poller.
+  private static CopyOnWriteArrayList<Handler> handlers
+      = new CopyOnWriteArrayList<Handler>();
 
   public static void register(Handler handler) {
     handlers.add(handler);
@@ -104,18 +109,26 @@ public enum Event {
       = new ArrayDeque<EventRecord>();
 
   private static class DelayedEvent {
+    private static long nextSequence = 0;
     private long deadline;
+    // Breaks ties between events with the same deadline, which the TreeSet
+    // would otherwise treat as duplicates and silently drop.
+    private long sequence;
     private EventRecord event;
 
     public DelayedEvent(long deadline, EventRecord event) {
       this.deadline = deadline;
       this.event = event;
+      synchronized (DelayedEvent.class) {
+        this.sequence = nextSequence++;
+      }
     }
   }
   private static TreeSet<DelayedEvent> delayedEvents
       = new TreeSet<DelayedEvent>(new Comparator<DelayedEvent>() {
         public int compare(DelayedEvent e1, DelayedEvent e2) {
-          return Long.compare(e1.deadline, e2.deadline);
+          int c = Long.compare(e1.deadline, e2.deadline);
+          return c != 0 ? c : Long.compare(e1.sequence, e2.sequence);
         }
       });
 
@@ -161,7 +174,12 @@ public enum Event {
           }
         }
         if (e != null) {
-          handleEvent(e.event(), e.args());
+          try {
+            handleEvent(e.event(), e.args());
+          } catch (Throwable th) {
+            // Never let an exception end the event poller thread.
+            LogWriter.stacktrace(th);
+          }
         }
       }
     }

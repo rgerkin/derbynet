@@ -110,7 +110,7 @@ class ScheduleAdjuster {
   }
 
   public function chart_debug() {
-    return array_map(function(&$ht) {
+    return array_map(function($ht) {
       if ($ht === null)
         return $ht;
       return implode(" ", array_map(function($r) { return ($r === null) ? "-" : $r; }, $ht));

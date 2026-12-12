@@ -33,7 +33,8 @@ function scroll_one_visible_row_of_standings() {
   do {
     var last_row = $(".main_table tr[data-roundid]:last").detach();
     last_row.insertAfter(".main_table tr.headers");
-    if (last_row.not(".hidden")) {
+    // (last_row.not(".hidden") is a jQuery object, which is always truthy.)
+    if (!last_row.hasClass("hidden")) {
       reveal_one_row(last_row);
     }
   } while ($(".main_table tbody:first tr[data-roundid]:last").is(".hidden"));
@@ -64,7 +65,7 @@ function empty_is_false(v) {
 }
 
 function find_catalog_entry(key) {
-  for (entry of g_standings_catalog) {
+  for (const entry of g_standings_catalog) {
     if (entry.key == key) {
       return entry;
     }
@@ -103,7 +104,6 @@ var g_standings_animator = {
 
 function on_new_catalog_choice(entry) {
   g_standings_animator.catalog_entry = entry;
-  changed = true;
   stop_scrolling(g_standings_animator.scrolling_interval);
   g_standings_animator.scrolling_interval = false;
   $("tr").not(".headers").addClass('hidden');

@@ -251,7 +251,14 @@ class TimerProxy {
     case 'LANE_RESULT': {
       if (this.result != null) {
         var was_filled = this.result.isFilled();
-        var valid = this.result.setLane(/*lane*/args[0], /*time*/args[1], /*place*/args[2]);
+        var time = args[1];
+        // Some timers (e.g., SuperTimer II) report integral ticks rather than
+        // seconds; scale as derby-timer.jar does (TimerDeviceUtils.scaledTime).
+        var scale = this.profile?.options?.timer_scale_factor || 1;
+        if (scale != 1 && !isNaN(parseFloat(time))) {
+          time = (parseFloat(time) / scale).toFixed(4);
+        }
+        var valid = this.result.setLane(/*lane*/args[0], time, /*place*/args[2]);
         // Send just a single RACE_FINISHED event, even if we get some extra
         // results for masked-out lanes, etc.
         //

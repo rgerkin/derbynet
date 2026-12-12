@@ -148,8 +148,11 @@ class StandingsOracle {
 
     list($classes, $this->classseq,  $this->ranks, $this->rankseq) = classes_and_ranks();
     $this->class_details = $this->make_class_details();
-    $this->add_rolls_up_to_relation();
+    // add_rolls_up_to_relation only propagates across non-racing aggregate
+    // classes, i.e., those with no rounds, so the rounds must be filled in
+    // first.
     $this->add_rounds_by_class();
+    $this->add_rolls_up_to_relation();
 
     $this->unfinished_rounds = unfinished_rounds();
 
@@ -175,6 +178,8 @@ class StandingsOracle {
   public $all_standings;
   // Maps catalog key to number of entries included in those standings
   public $catalog_counts;
+  // Maps classid to the standings key for the class
+  public $class_keys = array();
 
   // Returns classid => {classid:, class:,
   //                     constituents:, rankids:, rolls_up_to:, rounds: ... }
@@ -506,12 +511,15 @@ class StandingsOracle {
     $i = 0;
     foreach ($this->result_summary as &$row) {
       ++$i;
+      // $p is bound by reference to the previous row's outcome (below); break
+      // that binding so the foreach over outcome keys doesn't overwrite it.
+      unset($p);
 
       $roundid = $row['roundid'];
 
       // js/standings-kiosk.js looks for data-first attribute for scrolling.
       echo "<tr data-roundid='".$roundid."' data-rankid='".$row['rankid']."'"
-      ." data-for-supergroup='".isset($p['supergroup'])."'"
+      ." data-for-supergroup='".isset($row['outcome'][stkey_full_field()])."'"
       .($i == 1 ? " data-first='1'" : "");
       echo ' class="';
       foreach ($row['outcome'] as $key => $p) {
@@ -738,7 +746,6 @@ class StandingsOracle {
                          'presentation' => 'ff');
     }
 
-    $rankseq_index = 0;
     foreach ($this->classseq as $classid) {
       $cl = $this->class_details[$classid];
       $details = $this->class_details[$classid];
@@ -765,10 +772,13 @@ class StandingsOracle {
                              'presentation' => 'class');
         }
 
-        for (; $rankseq_index < count($this->rankseq); ++$rankseq_index) {
-          $rank = $this->ranks[$this->rankseq[$rankseq_index]];
+        // (This used to walk a shared index through rankseq, which got out of
+        // step, dropping every later class's subgroups, whenever a class was
+        // skipped above for having no completed round.)
+        foreach ($this->rankseq as $rankid) {
+          $rank = $this->ranks[$rankid];
           if ($rank['classid'] != $classid) {
-            break;
+            continue;
           }
 
           if ($this->use_subgroups) {
@@ -828,7 +838,6 @@ class StandingsOracle {
                          'value' => array('key' => stkey_full_field()));
     }
 
-    $rankseq_index = 0;
     foreach ($this->classseq as $classid) {
       $cl = $this->class_details[$classid];
       $details = $this->class_details[$classid];  // TODO
@@ -839,10 +848,10 @@ class StandingsOracle {
       }
 
       if ($this->use_subgroups) {
-        for (; $rankseq_index < count($this->rankseq); ++$rankseq_index) {
-          $rank = $this->ranks[$this->rankseq[$rankseq_index]];
+        foreach ($this->rankseq as $rankid) {
+          $rank = $this->ranks[$rankid];
           if ($rank['classid'] != $classid) {
-            break;
+            continue;
           }
 
           $choices[] = array('name' => $cl['class'].' / '.$rank['rank'],

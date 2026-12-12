@@ -141,7 +141,9 @@ public class Connector {
 
       @Override
       public void remoteStart() {
-        RemoteStartInterface rs = timerTask.device().getRemoteStart();
+        // The device may be null if the timer is (re)connecting.
+        RemoteStartInterface rs = timerTask.device() == null
+            ? null : timerTask.device().getRemoteStart();
         if (rs != null) {
           try {
             LogWriter.serial("Executing remote-start");

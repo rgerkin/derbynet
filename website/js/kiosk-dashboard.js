@@ -43,7 +43,7 @@ $(function() { poll_kiosk_all(); });
 var g_kiosk_hash = -1;
 
 function hash_string(hash, str) {
-  for (i = 0; i < str.length; i++) {
+  for (var i = 0; i < str.length; i++) {
 	var ch = str.charCodeAt(i);
 	hash = ((hash<<5)-hash)+ch;
 	hash = hash & hash; // Convert to 32bit integer

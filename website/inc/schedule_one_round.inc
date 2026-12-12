@@ -88,13 +88,26 @@ function schedule_one_round($roundid, $nlanes, $n_times_per_lane, $trace) {
   while (count($roster) * $max_runs_per_car % $nlanes != 0) {
     $roster[] = null;
   }
+  if (!$rotation_schedule &&
+      !have_scheduler_data($nlanes, count($roster), $max_runs_per_car)) {
+    // No generator data for this many lanes or cars (e.g., a 7-lane track, or
+    // an 8-lane track with one lane masked off).  Rather than failing, fall back
+    // to a rotation schedule, which works for any number of lanes.
+    $rotation_schedule = true;
+    json_out('warning', 'No standard schedule is available for '.$nlanes.' lanes and '
+             .count($roster).' racers; using a rotation schedule instead.');
+  }
   if (!$rotation_schedule) {
     $sched = make_ordered_schedule($nlanes, count($roster), $n_times_per_lane,
                                    $max_runs_per_car, $trace);
   } else {
     $sched = make_rotation_schedule($nlanes, count($roster), $n_times_per_lane, $trace);
   }
-  write_chart($roundid, spread_across_unused_lanes(form_chart($sched, $roster)));
+  // Intermediate variables: these functions take their arguments by reference,
+  // and passing a function result directly raises a notice.
+  $chart = form_chart($sched, $roster);
+  $chart = spread_across_unused_lanes($chart);
+  write_chart($roundid, $chart);
   return true;
 }
 

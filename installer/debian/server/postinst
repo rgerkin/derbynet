@@ -12,13 +12,22 @@ fi
 
 ######## Create /var/lib/derbynet directory, for storing race information
 
-mkdir -m 777 /var/lib/derbynet         2>/dev/null || true
+# The web server (www-data) owns these.  They used to be created world-writable
+# (777), which let any local user replace the databases or, worse, the PHP
+# config files in local/ that DerbyNet includes.  Fix up existing installs too.
+mkdir -p /var/lib/derbynet
+chown www-data:www-data /var/lib/derbynet
+chmod 775 /var/lib/derbynet
+# imagery and slides are places for users to drop their own image files, and
+# are never executed, so they stay writable by everyone.
 mkdir -m 777 /var/lib/derbynet/imagery 2>/dev/null || true
 mkdir -m 777 /var/lib/derbynet/slides  2>/dev/null || true
 
 ######## Create local directory, point to /var/lib/derbynet
 
-mkdir -m 777 /var/www/html/derbynet/local 2>/dev/null || true
+mkdir -p /var/www/html/derbynet/local
+chown www-data:www-data /var/www/html/derbynet/local
+chmod 770 /var/www/html/derbynet/local
 
 # V2.0 didn't include JUDGING_PERMISSION for race crew in the default
 # config-roles file.  Delete and recreate the config-roles file.

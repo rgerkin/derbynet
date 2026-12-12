@@ -18,6 +18,15 @@ require_once('inc/generators/5-lanes.inc');
 require_once('inc/generators/6-lanes.inc');
 require_once('inc/generators/8-lanes.inc');
 
+// True if get_scheduler_data can supply generators for this configuration.
+// Precomputed generator data only exists for some lane counts (see
+// inc/generators) and a bounded number of cars.
+function have_scheduler_data($nlanes, $ncars, $max_runs_per_car) {
+  global $all_scheduler_data;
+  return $max_runs_per_car != 0 || $nlanes == 1 ||
+      isset($all_scheduler_data[$nlanes][$ncars]);
+}
+
 // Returns an array of generators, appropriate for $nlanes and $ncars.
 function get_scheduler_data($nlanes, $ncars, $max_runs_per_car) {  
   global $all_scheduler_data;

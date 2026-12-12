@@ -1,6 +1,8 @@
 #! /bin/bash
 
-apk add openssl
+# Generates a self-signed certificate for this container.  Run at container
+# start (see Dockerfile CMD), so each container gets its own key.  (openssl is
+# installed by the Dockerfile.)
 
 CONFIG=$(mktemp)
 
