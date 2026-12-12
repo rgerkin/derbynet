@@ -1,5 +1,7 @@
 package org.jeffpiazza.derby.devices;
 
+import java.util.Locale;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.*;
@@ -120,7 +122,9 @@ public class TimerDeviceUtils {
     }
 
     try {
-      return String.format("%.4f", Double.parseDouble(time) / scale);
+      // Locale.ROOT so the decimal separator is always "." (not "," in, e.g.,
+      // a German locale), which is what the server expects.
+      return String.format(Locale.ROOT, "%.4f", Double.parseDouble(time) / scale);
     } catch (NumberFormatException e) {
       return time;
     }

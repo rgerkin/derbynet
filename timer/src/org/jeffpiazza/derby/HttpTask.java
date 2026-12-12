@@ -232,33 +232,47 @@ public class HttpTask implements Runnable {
             continue;
           }
         }
+      }
 
-        while (response == null) {
-          String params = null;
-          try {
-            params = nextMessage.asParameters();
-            if (hasRemoteStart()) {
-              params += "&remote-start=YES";
-            }
-            if (trace) {
-              StdoutMessageTrace.httpMessage(params);
-            }
-            if (log) {
-              if (nextMessage.getClass() == Message.Flags.class) {
-                LogWriter.httpMessage("message=FLAGS&...");
-              } else {
-                LogWriter.httpMessage(params);
-              }
-            }
-            response = session.sendTimerMessage(params);
-          } catch (ClientSession.CeasePollingException cpe) {
-            return;
-          } catch (ClientSession.HttpException he) {
-            LogWriter.httpResponse(he.getMessage());
-          } catch (Throwable t) {
-            LogWriter.trace("Unable to send HTTP message " + params);
-            LogWriter.stacktrace(t);
+      // Send outside of synchronized(queue), so that threads queueing messages
+      // (e.g., the event thread reporting RACE_FINISHED) don't block for as long
+      // as the server is unreachable.  Retry with backoff rather than spinning.
+      long retryDelayMs = 250;
+      while (response == null) {
+        String params = null;
+        try {
+          params = nextMessage.asParameters();
+          if (hasRemoteStart()) {
+            params += "&remote-start=YES";
           }
+          if (trace) {
+            StdoutMessageTrace.httpMessage(params);
+          }
+          if (log) {
+            if (nextMessage.getClass() == Message.Flags.class) {
+              LogWriter.httpMessage("message=FLAGS&...");
+            } else {
+              LogWriter.httpMessage(params);
+            }
+          }
+          response = session.sendTimerMessage(params);
+        } catch (ClientSession.CeasePollingException cpe) {
+          return;
+        } catch (ClientSession.HttpException he) {
+          LogWriter.httpResponse(he.getMessage());
+        } catch (Throwable t) {
+          LogWriter.trace("Unable to send HTTP message " + params);
+          LogWriter.stacktrace(t);
+        }
+        if (response == null) {
+          if (getShouldExit()) {
+            return;
+          }
+          try {
+            Thread.sleep(retryDelayMs);
+          } catch (InterruptedException e) {
+          }
+          retryDelayMs = Math.min(retryDelayMs * 2, 5000);
         }
       }
 
@@ -275,7 +289,14 @@ public class HttpTask implements Runnable {
         }
       }
 
-      decodeResponse(response);
+      try {
+        decodeResponse(response);
+      } catch (Throwable t) {
+        // An exception here (e.g., from a callback) mustn't kill this thread,
+        // which would silently stop all communication with the server.
+        LogWriter.trace("Unable to process HTTP response");
+        LogWriter.stacktrace(t);
+      }
     }
   }
 
@@ -317,7 +338,7 @@ public class HttpTask implements Runnable {
 
     nodes = response.getElementsByTagName("assign-flag");
     for (int i = 0; i < nodes.getLength(); ++i) {
-      Element assignment = (Element) nodes.item(0);
+      Element assignment = (Element) nodes.item(i);
       String flagName = assignment.getAttribute("flag");
       String value = assignment.getAttribute("value");
       LogWriter.httpResponse("<assign-flag " + flagName + ": " + value + ">");

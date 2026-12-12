@@ -84,17 +84,13 @@ public class TimerMain {
 
     if (customArgs != null && customArgs.length > 0) {
       LogWriter.info("===== Arguments From Jar ==============");
-      for (String arg : customArgs) {
-        LogWriter.info(arg);
-      }
+      logArgumentsRedacted(customArgs);
       LogWriter.info("=======================================");
     }
 
     if (args.length > 0) {
       LogWriter.info("===== Command Line Arguments ==========");
-      for (String arg : args) {
-        LogWriter.info(arg);
-      }
+      logArgumentsRedacted(args);
       LogWriter.info("=======================================");
     }
 
@@ -182,5 +178,15 @@ public class TimerMain {
       timerGui.setClientSession(simulatedSession);
     }
     return timerGui;
+  }
+
+  // Logs command-line arguments, but not the values of password flags.
+  private static void logArgumentsRedacted(String[] arguments) {
+    boolean redactNext = false;
+    for (String arg : arguments) {
+      LogWriter.info(redactNext ? "********" : arg);
+      redactNext = arg.equals("-" + Flag.password.name())
+          || arg.equals("-" + Flag.obs_password.name());
+    }
   }
 }

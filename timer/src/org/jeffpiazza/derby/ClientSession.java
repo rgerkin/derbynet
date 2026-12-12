@@ -18,6 +18,10 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 public class ClientSession {
+  private static final int CONNECT_TIMEOUT_MS = 10000;
+  private static final int READ_TIMEOUT_MS = 30000;
+  private static final int MAX_REDIRECTS = 10;
+
   private CookieManager manager;
   private String base_url;
   private String original_base_url;
@@ -98,8 +102,8 @@ public class ClientSession {
 
   public JSONObject login(String role, String password) throws IOException {
     return doJsonPostWithVariations("action.php",
-                                "action=role.login&name=" + role
-                                + "&password=" + password);
+                                "action=role.login&name=" + URLEncoder.encode(role == null ? "" : role, "UTF-8")
+                                + "&password=" + URLEncoder.encode(password == null ? "" : password, "UTF-8"));
   }
 
   public Element sendTimerMessage(String messageAndParams) throws IOException {
@@ -214,10 +218,17 @@ public class ClientSession {
   private Element makeRequest(URL url, String method, List<String> headers,
                               String body) throws IOException {
     HttpURLConnection connection;
+    int redirects = 0;
     do {
+      if (++redirects > MAX_REDIRECTS) {
+        throw new IOException("Too many HTTP redirects");
+      }
       connection = (HttpURLConnection) url.openConnection();
 
       connection.setRequestMethod(method);
+      // Without timeouts, a hung server would block the HTTP thread forever.
+      connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+      connection.setReadTimeout(READ_TIMEOUT_MS);
       connection.addRequestProperty("User-Agent",
                                     "derby-timer.jar/" + Version.get());
       if (headers != null) {
@@ -229,7 +240,7 @@ public class ClientSession {
       if (body != null) {
         connection.setDoOutput(true);
         OutputStreamWriter writer
-            = new OutputStreamWriter(connection.getOutputStream());
+            = new OutputStreamWriter(connection.getOutputStream(), "UTF-8");
         writer.write(body);
         writer.flush();
         writer.close(); // writer.close() may block.
@@ -245,10 +256,17 @@ public class ClientSession {
   private JSONObject makeJsonRequest(URL url, String method, List<String> headers,
                               String body) throws IOException {
     HttpURLConnection connection;
+    int redirects = 0;
     do {
+      if (++redirects > MAX_REDIRECTS) {
+        throw new IOException("Too many HTTP redirects");
+      }
       connection = (HttpURLConnection) url.openConnection();
 
       connection.setRequestMethod(method);
+      // Without timeouts, a hung server would block the HTTP thread forever.
+      connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+      connection.setReadTimeout(READ_TIMEOUT_MS);
       connection.addRequestProperty("User-Agent",
                                     "derby-timer.jar/" + Version.get());
       if (headers != null) {
@@ -260,7 +278,7 @@ public class ClientSession {
       if (body != null) {
         connection.setDoOutput(true);
         OutputStreamWriter writer
-            = new OutputStreamWriter(connection.getOutputStream());
+            = new OutputStreamWriter(connection.getOutputStream(), "UTF-8");
         writer.write(body);
         writer.flush();
         writer.close(); // writer.close() may block.
