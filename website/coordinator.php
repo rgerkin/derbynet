@@ -62,6 +62,7 @@ input.lane-time::-webkit-outer-spin-button {
 </head>
 <body>
 <?php make_banner('Race Dashboard'); ?>
+<?php require_once('inc/default-passwords.inc'); warn_about_default_passwords(); ?>
 
 <div class="double_control_column">
   <div id="not-racing-warning" class="hidden">

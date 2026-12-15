@@ -25,6 +25,7 @@ require_permission(SET_UP_PERMISSION);
 </head>
 <body>
 <?php make_banner('Set-Up'); ?>
+<?php require_once('inc/default-passwords.inc'); warn_about_default_passwords(); ?>
 <?php
 
 require_once('inc/parse-connection-string.inc');

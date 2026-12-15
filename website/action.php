@@ -84,7 +84,10 @@ if ($is_action) {
                             'description' => 'No outcome defined.'));
   if (isset($db) &&
       !($args['action'] == 'timer-message' && $args['message'] == 'HEARTBEAT') &&
-      array_search($args['action'], array('role.login', 'vote.cast', 'replay-message')) === false) {
+      // Polling actions (several per second from replay and camera pages) would
+      // otherwise flood ActionHistory.
+      array_search($args['action'], array('role.login', 'vote.cast', 'replay-message', 'replay.message',
+                                          'message.send', 'message.retrieve')) === false) {
     record_action($args);
   }
 }

@@ -2,6 +2,11 @@
 
 // $_POST['recipient']
 
+if (!isset($_POST['recipient']) || !is_string($_POST['recipient'])) {
+  json_failure('badrecipient', "Invalid recipient");
+  return true;
+}
+
 require_once('inc/messages.inc');
 
 purge_stale_messages();
