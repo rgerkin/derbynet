@@ -150,6 +150,8 @@ run_tests() {
 
     SNAPSHOT=$(mktemp /tmp/derby-snapshot.xml.XXXXX)
     echo Taking snapshot in $SNAPSHOT
+    # snapshot.get requires set-up permission
+    user_login_coordinator
     curl_get "action.php?query=snapshot.get" > $SNAPSHOT
 
     # Resets database
