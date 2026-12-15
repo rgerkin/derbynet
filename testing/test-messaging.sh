@@ -16,3 +16,18 @@ curl_postj action.php "action=message.retrieve&recipient=AA" | \
     jq '.messages | length == 1 and .[0].key == "first-value"' | expect_eq true
 curl_postj action.php "action=message.retrieve&recipient=AA" | \
     jq '.messages | length' | expect_eq 0
+
+# Malformed or oversized messages are refused
+curl_postj action.php "action=message.send&message=not-an-object" | check_jfailure badmessage
+curl_postj action.php "action=message.send&message%5Brecipient%5D=$(printf 'x%.0s' $(seq 1 60))&message%5Bkey%5D=v" \
+    | check_jfailure badrecipient
+curl_postj action.php "action=message.send&message%5Brecipient%5D=AA&message%5Bkey%5D=$(head -c 70000 /dev/zero | tr '\0' 'x')" \
+    | check_jfailure toolarge
+curl_postj action.php "action=message.retrieve" | check_jfailure badrecipient
+curl_postj action.php "action=message.retrieve&recipient=AA" | \
+    jq '.messages | length' | expect_eq 0
+
+# Replay status must be one of the documented codes
+curl_postj action.php "action=replay.message&status=%3Cscript%3E&finished-replay=0" | check_jfailure badstatus
+curl_postj action.php "action=replay.message&status=99&finished-replay=0" | check_jfailure badstatus
+curl_postj action.php "action=replay.message&status=-4&finished-replay=0" | check_jsuccess
