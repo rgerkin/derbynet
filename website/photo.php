@@ -25,7 +25,9 @@ function parse_photo_url($url_path_info) {
     return array('repository' => $exploded[1],
                  'url_type' => $exploded[2], // 'file'
                  'render' => $exploded[3],
-                 'basename' => urldecode($exploded[4]));
+                 // basename() so the name can't escape the render's directory
+                 // (e.g., via an encoded "../").
+                 'basename' => basename(urldecode($exploded[4])));
   } else if ($exploded[2] == 'racer') {
     if (count($exploded) > 5) {
       return array(
@@ -57,7 +59,14 @@ if (!$parsed) {  // Malformed URL
 
 
 if ($parsed['url_type'] == 'info') {
-  $file_path = read_raceinfo($parsed['key'], $parsed['default']);
+  // The default path comes from the URL, so only allow it to name a file in
+  // the img/ directory.
+  $default = $parsed['default'];
+  if ($default !== '' &&
+      (!preg_match('#^img/[-a-zA-Z0-9_ ./]+$#', $default) || strpos($default, '..') !== false)) {
+    $default = false;
+  }
+  $file_path = read_raceinfo($parsed['key'], $default);
 } else {
   $repo = photo_repository($parsed['repository']);
   if (!$repo) {  // No such repository
@@ -100,11 +109,19 @@ if (!$file_path) {  // No such racer/no such photo
   exit(1);
 }
 
+// Only ever serve images from here.
+$content_type = pseudo_mime_content_type($file_path);
+if (substr($content_type, 0, 6) != 'image/') {
+  http_response_code(404);
+  echo "Not an image\n";
+  exit(1);
+}
+
 header('Pragma: public');
 header('Cache-Control: max-age=86400, public');
 header('Expires: '.gmdate('D, d M Y H:i:s', time() + 86400).' GMT');
 
-header('Content-type: '.pseudo_mime_content_type($file_path));
+header('Content-type: '.$content_type);
 
 readfile($file_path);
 ?>

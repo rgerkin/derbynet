@@ -69,6 +69,14 @@ if (!have_permission(PHOTO_UPLOAD_PERMISSION)) {
              $photo['type'] != 'image/jpeg' &&
              $photo['type'] != 'image/gif') {
     json_failure('upload_image_type', "Unacceptable file type: ".$photo['type']);
+  } else if (!in_array(strtolower(pathinfo(basename(urldecode($photo['name'])), PATHINFO_EXTENSION)),
+                       array('png', 'jpg', 'jpeg', 'gif'), /*strict*/true)) {
+    // The MIME type above is supplied by the client and can't be trusted, so
+    // also insist on an image file extension...
+    json_failure('upload_image_type', "Unacceptable file extension.");
+  } else if (@getimagesize($photo['tmp_name']) === false) {
+    // ... and that the content actually looks like an image.
+    json_failure('upload_image_type', "Uploaded file is not a recognized image.");
   } else {
     $photo_name = basename(urldecode($photo['name']));
     // Filter out special characters from the filename

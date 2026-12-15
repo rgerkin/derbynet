@@ -51,6 +51,13 @@ if (empty($_POST) && empty($_GET)) {
 
 $is_action = !empty($_POST);
 $inc = $is_action ? @$_POST['action'] : @$_GET['query'];
+// $inc names a file in ajax/ to include; restrict it to the characters used by
+// those file names so it can't be used to include files elsewhere (e.g.,
+// "/../../somewhere/uploaded-file").
+if (!is_string($inc) || !preg_match('/^[a-z0-9][a-z0-9.-]*$/', $inc) ||
+    strpos($inc, '..') !== false) {
+  $inc = 'invalid';
+}
 $in_json = $inc != 'timer-message' && (strpos($inc, 'snapshot') === false)
            // These are to provide an error message for older derby-timer.jar
            && $inc != 'login' && $inc != 'roles';

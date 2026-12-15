@@ -1,4 +1,10 @@
 <?php
+
+if (!have_permission(CONTROL_RACE_PERMISSION)) {
+  json_not_authorized();
+  // Returning true tells action.php that the action was recognized.
+  return true;
+}
 // $_POST roundid, classid_<nnn>, rankid_<nnn> classname, top, bucketed
 
 // Populates a new round by selecting top finishers from a previous round or rounds.

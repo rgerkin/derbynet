@@ -1,14 +1,19 @@
 <?php
 
+if (!have_permission(ASSIGN_RACER_IMAGE_PERMISSION)) {
+  json_not_authorized();
+  // Returning true tells action.php that the action was recognized.
+  return true;
+}
+
 // $_POST['repo'] - Name of the repository ('head' or 'car')
 // $_POST['image_name'] - Base filename of the image
 // $_POST['left'], top, right, bottom, original_height, original_width - cropping parameters, all in pixels
 
-// TODO: Permissions
-
 require_once('inc/photo-config.inc');
 
-$image_name = $_POST['image_name'];
+// basename() so the name can't reach outside the repository's directories.
+$image_name = basename($_POST['image_name']);
 
 $photo_repository = photo_repository(isset($_POST['repo']) ? $_POST['repo'] : 'head');
 

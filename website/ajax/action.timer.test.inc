@@ -1,5 +1,11 @@
 <?php
 
+if (!have_permission(CONTROL_RACE_PERMISSION)) {
+  json_not_authorized();
+  // Returning true tells action.php that the action was recognized.
+  return true;
+}
+
 // $_POST['tt-mask']
 require_once('inc/timer-test.inc');
 

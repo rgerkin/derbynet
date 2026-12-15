@@ -1,3 +1,10 @@
+<?php
+if (!have_permission(SET_UP_PERMISSION)) {
+  echo '<failure code="notauthorized">Not authorized -- please see race coordinator.</failure>';
+  // Returning true tells action.php that the query was recognized.
+  return true;
+}
+?>
 <snapshot><![CDATA[
 <?php
 require_once('inc/export-schema.inc');

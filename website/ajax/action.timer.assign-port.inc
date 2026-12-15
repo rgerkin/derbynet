@@ -1,5 +1,11 @@
 <?php
 
+if (!have_permission(SET_UP_PERMISSION)) {
+  json_not_authorized();
+  // Returning true tells action.php that the action was recognized.
+  return true;
+}
+
 // $_POST['port'], empty for no choice
 
 try {
